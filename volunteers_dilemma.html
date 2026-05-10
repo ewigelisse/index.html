@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Volunteer's Dilemma</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0f1419;
+    --surface: #1a2028;
+    --surface-2: #232a35;
+    --ink: #f4f1ec;
+    --muted: #8a93a0;
+    --line: #2d3540;
+    --accent: #e76f51;
+    --green: #84a98c;
+    --warm: #e9c46a;
+    --blue: #6b9cc4;
+  }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  body {
+    font-family: 'Inter', 'Helvetica Neue', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.5;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Slide system */
+  .slides {
+    flex: 1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 4vh 6vw;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+    overflow-y: auto;
+  }
+
+  .slide.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Navigation */
+  .nav {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: rgba(26, 32, 40, 0.85);
+    backdrop-filter: blur(8px);
+    padding: 10px 18px;
+    border-radius: 100px;
+    border: 1px solid var(--line);
+    z-index: 100;
+  }
+
+  .nav button {
+    background: transparent;
+    border: none;
+    color: var(--ink);
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+  }
+
+  .nav button:hover { background: var(--surface-2); }
+  .nav button:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .nav .indicator {
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 1px;
+    font-variant-numeric: tabular-nums;
+    min-width: 60px;
+    text-align: center;
+  }
+
+  .nav .fs {
+    font-size: 14px;
+    padding: 6px 14px;
+    border: 1px solid var(--line);
+    border-radius: 100px;
+    background: transparent;
+    color: var(--muted);
+    margin-left: 8px;
+    width: auto;
+    height: auto;
+    cursor: pointer;
+  }
+
+  .nav .fs:hover { color: var(--ink); border-color: var(--ink); }
+
+  /* Slide 1: Title */
+  .slide-title {
+    text-align: center;
+    align-items: center;
+  }
+
+  .slide-title .eyebrow {
+    font-size: clamp(12px, 1.2vw, 14px);
+    text-transform: uppercase;
+    letter-spacing: 4px;
+    color: var(--accent);
+    margin-bottom: 24px;
+  }
+
+  .slide-title h1 {
+    font-size: clamp(48px, 8vw, 120px);
+    font-weight: 200;
+    letter-spacing: -2px;
+    line-height: 1;
+    margin-bottom: 24px;
+  }
+
+  .slide-title .tag {
+    font-size: clamp(16px, 1.6vw, 22px);
+    color: var(--muted);
+    font-weight: 300;
+    max-width: 700px;
+  }
+
+  .slide-title .meta {
+    margin-top: 60px;
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  /* Slide 2: Concept */
+  .slide-concept .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: center;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .slide h2 {
+    font-size: clamp(28px, 3.5vw, 44px);
+    font-weight: 300;
+    letter-spacing: -0.5px;
+    margin-bottom: 24px;
+    line-height: 1.1;
+  }
+
+  .slide h2 .accent { color: var(--accent); }
+
+  .slide p {
+    font-size: clamp(15px, 1.4vw, 19px);
+    color: var(--muted);
+    margin-bottom: 16px;
+    line-height: 1.7;
+  }
+
+  .slide p strong {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .illustration {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100%;
+    min-height: 300px;
+  }
+
+  .figure-circle {
+    position: relative;
+    width: 360px;
+    height: 360px;
+  }
+
+  .figure-circle .person {
+    position: absolute;
+    width: 56px;
+    height: 56px;
+    background: var(--surface-2);
+    border: 2px solid var(--line);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    transition: all 0.4s ease;
+  }
+
+  .figure-circle .person.volunteer {
+    background: rgba(132, 169, 140, 0.2);
+    border-color: var(--green);
+  }
+
+  .figure-circle .center-light {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(233, 196, 106, 0.25) 0%, transparent 70%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    transition: all 0.5s;
+  }
+
+  /* Slide 3: Payoff */
+  .slide-payoff .matrix {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+    max-width: 900px;
+    margin: 40px auto 0;
+    width: 100%;
+  }
+
+  .matrix-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 32px;
+    border-radius: 8px;
+  }
+
+  .matrix-card .label {
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .matrix-card h3 {
+    font-size: clamp(20px, 2vw, 28px);
+    font-weight: 400;
+    margin-bottom: 16px;
+  }
+
+  .matrix-card .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 15px;
+  }
+
+  .matrix-card .row:last-child { border-bottom: none; }
+
+  .matrix-card .row span:last-child {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+  }
+
+  .pos { color: var(--green); }
+  .neg { color: var(--accent); }
+
+  /* Slide 4: Game */
+  .slide-game .game-wrap {
+    max-width: 1100px;
+    margin: 0 auto;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .slide-game h2 {
+    text-align: center;
+    margin-bottom: 4px;
+  }
+
+  .slide-game .scenario-line {
+    text-align: center;
+    color: var(--muted);
+    font-size: clamp(14px, 1.3vw, 17px);
+    margin-bottom: 16px;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+  }
+
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 14px;
+    border-radius: 6px;
+    text-align: center;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .stat-value {
+    font-size: clamp(20px, 2vw, 26px);
+    font-weight: 300;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .players {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+  }
+
+  .player {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 14px 8px;
+    text-align: center;
+    transition: all 0.4s ease;
+  }
+
+  .player.you { border-color: var(--ink); background: var(--surface-2); }
+
+  .player .icon {
+    font-size: 28px;
+    height: 32px;
+    margin-bottom: 4px;
+  }
+
+  .player .name {
+    font-size: 12px;
+    font-weight: 500;
+    margin-bottom: 2px;
+  }
+
+  .player .choice {
+    font-size: 11px;
+    color: var(--muted);
+    height: 14px;
+  }
+
+  .player.volunteered {
+    background: rgba(132, 169, 140, 0.15);
+    border-color: var(--green);
+  }
+
+  .player.refused {
+    background: rgba(231, 111, 81, 0.15);
+    border-color: var(--accent);
+  }
+
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .actions.single { grid-template-columns: 1fr; }
+
+  button.action {
+    padding: 16px 24px;
+    border: 1px solid;
+    background: transparent;
+    color: var(--ink);
+    font-size: 16px;
+    font-family: inherit;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+    font-weight: 500;
+  }
+
+  button.action.volunteer {
+    border-color: var(--green);
+    color: var(--green);
+  }
+
+  button.action.volunteer:hover:not(:disabled) {
+    background: var(--green);
+    color: var(--bg);
+  }
+
+  button.action.refuse {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  button.action.refuse:hover:not(:disabled) {
+    background: var(--accent);
+    color: var(--bg);
+  }
+
+  button.action.next {
+    border-color: var(--ink);
+    color: var(--ink);
+  }
+
+  button.action.next:hover:not(:disabled) {
+    background: var(--ink);
+    color: var(--bg);
+  }
+
+  button.action:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  .result {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--warm);
+    padding: 18px 22px;
+    border-radius: 6px;
+    display: none;
+  }
+
+  .result.show {
+    display: block;
+    animation: fadeUp 0.4s ease;
+  }
+
+  .result h3 {
+    font-size: clamp(16px, 1.6vw, 20px);
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+
+  .result p {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .result .points {
+    font-size: clamp(20px, 2vw, 26px);
+    font-weight: 300;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .result-bottom {
+    display: flex;
+    gap: 16px;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+
+  .result-meta {
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  /* Slide 5: Insight */
+  .slide-insight .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 60px;
+    align-items: center;
+    max-width: 1200px;
+    margin: 0 auto;
+    width: 100%;
+  }
+
+  .slide-insight .equation {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    padding: 32px;
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    text-align: center;
+  }
+
+  .slide-insight .equation .eq {
+    font-size: clamp(20px, 2.4vw, 32px);
+    margin: 16px 0;
+    color: var(--warm);
+  }
+
+  .slide-insight .equation .label {
+    font-size: 12px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+  /* Slide number / title display */
+  .slide-header {
+    position: absolute;
+    top: 24px;
+    left: 6vw;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .slide-header span {
+    color: var(--accent);
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Hint */
+  .hint {
+    position: fixed;
+    top: 24px;
+    right: 24px;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    z-index: 50;
+  }
+
+  .hint kbd {
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-family: inherit;
+    font-size: 11px;
+    margin: 0 2px;
+  }
+
+  @media (max-width: 768px) {
+    .slide-concept .grid,
+    .slide-insight .grid { grid-template-columns: 1fr; gap: 30px; }
+    .slide-payoff .matrix { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .figure-circle { width: 240px; height: 240px; }
+    .figure-circle .person { width: 40px; height: 40px; font-size: 16px; }
+    .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hint">Use <kbd>←</kbd> <kbd>→</kbd> to navigate</div>
+
+<div class="slides" id="slides">
+
+  <!-- SLIDE 1: TITLE -->
+  <section class="slide slide-title active" data-slide="1">
+    <div class="eyebrow">A Game Theory Experience</div>
+    <h1>The Volunteer's<br>Dilemma</h1>
+    <p class="tag">When the right thing for the group costs you personally — but doing nothing only works if someone else acts.</p>
+    <div class="meta">Press → to begin</div>
+  </section>
+
+  <!-- SLIDE 2: CONCEPT -->
+  <section class="slide slide-concept" data-slide="2">
+    <div class="slide-header">02 / The Setup</div>
+    <div class="grid">
+      <div>
+        <h2>One person<br>must <span class="accent">step up</span>.</h2>
+        <p>Imagine the power goes out across the neighborhood. Someone has to walk through the dark to fix the transformer.</p>
+        <p>If <strong>at least one person</strong> volunteers, everyone gets light back. The volunteer pays a small cost; the rest enjoy the benefit for free.</p>
+        <p>If <strong>nobody</strong> volunteers, everyone sits in the dark.</p>
+      </div>
+      <div class="illustration">
+        <div class="figure-circle" id="figureCircle"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 3: PAYOFF -->
+  <section class="slide slide-payoff" data-slide="3">
+    <div class="slide-header">03 / The Payoff</div>
+    <h2 style="text-align:center;">The math behind the temptation.</h2>
+    <div class="matrix">
+      <div class="matrix-card">
+        <div class="label">If you volunteer</div>
+        <h3>You pay the cost.</h3>
+        <div class="row"><span>Reward (group benefit)</span><span class="pos">+10</span></div>
+        <div class="row"><span>Cost of volunteering</span><span class="neg">−1</span></div>
+        <div class="row"><span style="font-weight:500;">Net per round</span><span class="pos">+9</span></div>
+      </div>
+      <div class="matrix-card">
+        <div class="label">If you don't volunteer</div>
+        <h3>You gamble on others.</h3>
+        <div class="row"><span>Someone else volunteers</span><span class="pos">+10</span></div>
+        <div class="row"><span>Nobody volunteers</span><span class="neg">−5</span></div>
+        <div class="row"><span style="font-weight:500;">Expected value</span><span style="color:var(--muted);">depends on them</span></div>
+      </div>
+    </div>
+    <p style="text-align:center; margin-top: 36px; max-width: 700px; margin-left:auto; margin-right:auto;">
+      Refusing always pays more <em>if</em> someone else volunteers. But if <strong>everyone</strong> reasons that way, the lights stay off.
+    </p>
+  </section>
+
+  <!-- SLIDE 4: THE GAME -->
+  <section class="slide slide-game" data-slide="4">
+    <div class="slide-header">04 / Play It</div>
+    <div class="game-wrap">
+      <h2>Your turn. <span style="color:var(--muted); font-weight:300;">5 neighbors. One choice.</span></h2>
+      <p class="scenario-line">Will you walk into the dark — or wait and hope?</p>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-label">Round</div>
+          <div class="stat-value" id="round">1</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Your Score</div>
+          <div class="stat-value" id="score">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Volunteer Rate</div>
+          <div class="stat-value" id="vrate">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Dark Nights</div>
+          <div class="stat-value" id="dark">0</div>
+        </div>
+      </div>
+
+      <div class="players" id="players">
+        <div class="player you" data-id="0">
+          <div class="icon">🧍</div>
+          <div class="name">You</div>
+          <div class="choice" id="choice-0">—</div>
+        </div>
+        <div class="player" data-id="1">
+          <div class="icon">👤</div>
+          <div class="name">Neighbor A</div>
+          <div class="choice" id="choice-1">—</div>
+        </div>
+        <div class="player" data-id="2">
+          <div class="icon">👤</div>
+          <div class="name">Neighbor B</div>
+          <div class="choice" id="choice-2">—</div>
+        </div>
+        <div class="player" data-id="3">
+          <div class="icon">👤</div>
+          <div class="name">Neighbor C</div>
+          <div class="choice" id="choice-3">—</div>
+        </div>
+        <div class="player" data-id="4">
+          <div class="icon">👤</div>
+          <div class="name">Neighbor D</div>
+          <div class="choice" id="choice-4">—</div>
+        </div>
+      </div>
+
+      <div class="actions" id="actions-choice">
+        <button class="action volunteer" id="btn-volunteer">Volunteer</button>
+        <button class="action refuse" id="btn-refuse">Stay Home</button>
+      </div>
+
+      <div class="result" id="result">
+        <h3 id="result-title">—</h3>
+        <p id="result-desc">—</p>
+        <div class="result-bottom">
+          <div class="points" id="result-points">—</div>
+          <div class="result-meta" id="result-meta">—</div>
+        </div>
+      </div>
+
+      <div class="actions single" id="actions-next" style="display:none;">
+        <button class="action next" id="btn-next">Next Round →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SLIDE 5: INSIGHT -->
+  <section class="slide slide-insight" data-slide="5">
+    <div class="slide-header">05 / The Insight</div>
+    <div class="grid">
+      <div>
+        <h2>The <span class="accent">paradox</span><br>of size.</h2>
+        <p>In the symmetric mixed-strategy Nash equilibrium, the probability that <em>any</em> individual volunteers <strong>decreases</strong> as the group grows.</p>
+        <p>More witnesses, less action. This is the mathematical core of the <strong>bystander effect</strong>.</p>
+        <p style="margin-top:24px; color: var(--ink);">The lesson isn't that people are selfish. It's that rational individual choice can produce collectively bad outcomes — even when everyone wants the good outcome.</p>
+      </div>
+      <div class="equation">
+        <div class="label">Probability of refusal at equilibrium</div>
+        <div class="eq">q* = (c / b)<sup>1/(N−1)</sup></div>
+        <div class="label" style="margin-top:24px;">For our game</div>
+        <div class="eq" style="font-size: clamp(16px, 1.8vw, 22px);">c = 1, &nbsp; b = 10, &nbsp; N = 5</div>
+        <div class="eq">q* ≈ 0.56 &nbsp; → &nbsp; p* ≈ 0.44</div>
+        <div class="label" style="margin-top:16px; color: var(--muted);">Each neighbor volunteers ~44% of the time at equilibrium</div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- NAV -->
+<div class="nav">
+  <button id="prev" title="Previous" disabled="">←</button>
+  <span class="indicator" id="indicator">01 / 05</span>
+  <button id="next" title="Next">→</button>
+  <button class="fs" id="fs">Fullscreen</button>
+  <button class="fs" id="dl" title="Download this presentation as an HTML file">Download</button>
+</div>
+
+<script>
+  // ---------- Slide navigation ----------
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+
+  function goTo(idx) {
+    if (idx < 0 || idx >= total) return;
+    slides[current].classList.remove('active');
+    current = idx;
+    slides[current].classList.add('active');
+    updateNav();
+    if (current === 1) animateCircle();
+  }
+
+  function updateNav() {
+    document.getElementById('indicator').textContent =
+      String(current + 1).padStart(2,'0') + ' / ' + String(total).padStart(2,'0');
+    document.getElementById('prev').disabled = current === 0;
+    document.getElementById('next').disabled = current === total - 1;
+  }
+
+  document.getElementById('prev').addEventListener('click', () => goTo(current - 1));
+  document.getElementById('next').addEventListener('click', () => goTo(current + 1));
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+      e.preventDefault();
+      goTo(current + 1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+      e.preventDefault();
+      goTo(current - 1);
+    } else if (e.key === 'f' || e.key === 'F') {
+      toggleFullscreen();
+    }
+  });
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.();
+    } else {
+      document.exitFullscreen?.();
+    }
+  }
+  document.getElementById('fs').addEventListener('click', toggleFullscreen);
+
+  // Self-download of the HTML
+  document.getElementById('dl').addEventListener('click', () => {
+    const html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'volunteers_dilemma.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  updateNav();
+
+  // ---------- Slide 2: Circle figure animation ----------
+  function animateCircle() {
+    const circle = document.getElementById('figureCircle');
+    if (circle.dataset.built) {
+      // re-animate
+      circle.querySelectorAll('.person').forEach((p, i) => {
+        p.classList.remove('volunteer');
+        if (i === 2) setTimeout(() => p.classList.add('volunteer'), 1200);
+      });
+      const light = circle.querySelector('.center-light');
+      light.textContent = '🌑';
+      setTimeout(() => light.textContent = '💡', 1500);
+      return;
+    }
+    circle.dataset.built = 'true';
+    const center = document.createElement('div');
+    center.className = 'center-light';
+    center.textContent = '🌑';
+    circle.appendChild(center);
+
+    const n = 5;
+    const radius = 140;
+    for (let i = 0; i < n; i++) {
+      const angle = (i / n) * Math.PI * 2 - Math.PI / 2;
+      const x = Math.cos(angle) * radius + 180 - 28;
+      const y = Math.sin(angle) * radius + 180 - 28;
+      const p = document.createElement('div');
+      p.className = 'person';
+      p.textContent = '👤';
+      p.style.left = x + 'px';
+      p.style.top = y + 'px';
+      circle.appendChild(p);
+    }
+    setTimeout(() => {
+      circle.querySelectorAll('.person')[2].classList.add('volunteer');
+      circle.querySelector('.center-light').textContent = '💡';
+    }, 1200);
+  }
+
+  // ---------- Slide 4: Game logic ----------
+  const COST = 1;
+  const REWARD = 10;
+  const PUNISHMENT = -5;
+
+  let state = {
+    round: 1,
+    score: 0,
+    volunteered: 0,
+    darkNights: 0,
+    history: [],
+    waiting: false
+  };
+
+  // Mixed-strategy AI baseline ~ 0.44, with personality variance
+  const aiTendencies = [0.42, 0.38, 0.50, 0.45];
+
+  const $ = id => document.getElementById(id);
+
+  function aiDecision(idx) {
+    let p = aiTendencies[idx];
+    const last = state.history[state.history.length - 1];
+    if (last) {
+      if (last.totalVolunteers === 0) p += 0.25;     // regret nudge
+      else if (last.totalVolunteers >= 3) p -= 0.15; // free-ride nudge
+    }
+    return Math.random() < p;
+  }
+
+  function render() {
+    $('round').textContent = state.round;
+    $('score').textContent = state.score >= 0 ? state.score : state.score;
+    $('dark').textContent = state.darkNights;
+    const totalRounds = state.history.length;
+    $('vrate').textContent = totalRounds === 0
+      ? '—'
+      : Math.round((state.volunteered / totalRounds) * 100) + '%';
+  }
+
+  function resetPlayers() {
+    for (let i = 0; i < 5; i++) {
+      const el = document.querySelector(`.player[data-id="${i}"]`);
+      el.classList.remove('volunteered', 'refused');
+      $(`choice-${i}`).textContent = '—';
+    }
+    $('result').classList.remove('show');
+    $('actions-next').style.display = 'none';
+    $('actions-choice').style.display = 'grid';
+    $('btn-volunteer').disabled = false;
+    $('btn-refuse').disabled = false;
+  }
+
+  function playRound(youVolunteer) {
+    if (state.waiting) return;
+    state.waiting = true;
+    $('btn-volunteer').disabled = true;
+    $('btn-refuse').disabled = true;
+
+    const youEl = document.querySelector(`.player[data-id="0"]`);
+    youEl.classList.add(youVolunteer ? 'volunteered' : 'refused');
+    $('choice-0').textContent = youVolunteer ? 'Volunteered' : 'Stayed Home';
+
+    const aiChoices = aiTendencies.map((_, i) => aiDecision(i));
+
+    aiChoices.forEach((vol, i) => {
+      setTimeout(() => {
+        const el = document.querySelector(`.player[data-id="${i+1}"]`);
+        el.classList.add(vol ? 'volunteered' : 'refused');
+        $(`choice-${i+1}`).textContent = vol ? 'Volunteered' : 'Stayed';
+
+        if (i === aiChoices.length - 1) {
+          setTimeout(() => calculateResult(youVolunteer, aiChoices), 400);
+        }
+      }, (i + 1) * 350);
+    });
+  }
+
+  function calculateResult(youVolunteer, aiChoices) {
+    const aiVolunteers = aiChoices.filter(c => c).length;
+    const totalVolunteers = aiVolunteers + (youVolunteer ? 1 : 0);
+    const someone = totalVolunteers > 0;
+
+    let points = 0, title, desc;
+
+    if (youVolunteer) {
+      points = REWARD - COST;
+      if (totalVolunteers === 1) {
+        title = 'You went alone.';
+        desc = 'Nobody else moved. The neighborhood is lit thanks to you.';
+      } else {
+        title = 'You volunteered.';
+        desc = `You and ${totalVolunteers - 1} other${totalVolunteers - 1 === 1 ? '' : 's'} went out. You paid, but you didn't have to depend on anyone.`;
+      }
+    } else {
+      if (someone) {
+        points = REWARD;
+        title = 'Free ride.';
+        desc = `${totalVolunteers} neighbor${totalVolunteers === 1 ? '' : 's'} went. You stayed warm and got the benefit anyway.`;
+      } else {
+        points = PUNISHMENT;
+        title = 'A dark night.';
+        desc = 'Nobody volunteered. Everyone loses.';
+        state.darkNights++;
+      }
+    }
+
+    state.score += points;
+    if (youVolunteer) state.volunteered++;
+    state.history.push({ round: state.round, youVolunteered: youVolunteer, totalVolunteers, points });
+
+    $('result-title').textContent = title;
+    $('result-desc').textContent = desc;
+    const sign = points >= 0 ? '+' : '';
+    const ptsEl = $('result-points');
+    ptsEl.textContent = `${sign}${points} pts`;
+    ptsEl.style.color = points >= 0 ? 'var(--green)' : 'var(--accent)';
+    $('result-meta').textContent = `Total volunteers this round: ${totalVolunteers} / 5`;
+    $('result').classList.add('show');
+
+    $('actions-choice').style.display = 'none';
+    $('actions-next').style.display = 'grid';
+
+    state.round++;
+    state.waiting = false;
+    render();
+  }
+
+  $('btn-volunteer').addEventListener('click', () => playRound(true));
+  $('btn-refuse').addEventListener('click', () => playRound(false));
+  $('btn-next').addEventListener('click', resetPlayers);
+
+  render();
+</script>
+
+
+</body></html>
